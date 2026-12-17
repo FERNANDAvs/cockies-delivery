@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel</title>
+<style>body{margin:0;font-family:Arial;background:#FFF7F0}header{background:#6B4226;color:#fff;padding:16px;display:flex;justify-content:space-between}header span{background:#fff;color:#6B4226;padding:6px 12px;border-radius:20px;font-weight:bold}.top{padding:12px;display:flex;gap:8px}input,button{padding:10px;border-radius:10px;border:1px solid #ddd}button{background:#6B4226;color:#fff;border:none}.b2{background:#E67E22;margin:4px 4px 0 0}.b3{background:#27AE60}.card{background:#fff;border-radius:14px;padding:14px;border-left:6px solid #E67E22;margin:12px}.itens{background:#FFF3E6;padding:10px;border-radius:10px;margin:8px 0;white-space:pre-wrap;word-break:break-word}.badge{padding:4px 10px;border-radius:20px;color:#fff;background:#E67E22;font-size:12px}</style></head>
+<body><header><h1>🍪 Painel de Pedidos</h1><span id="qtd">0 pedidos</span></header>
+<div class="top"><input id="busca" placeholder="Buscar..." oninput="filtrar()"><button onclick="carregar()">Atualizar</button></div>
+<div id="lista">Carregando...</div>
+<script>
+let todos=[]
+function get(s,k){let m=s.match(new RegExp(k+"['\"]?\\s*:\\s*['\"]([^'\"]*)"));if(m)return m[1];let n=s.match(new RegExp(k+"['\"]?\\s*:\\s*([0-9.,]+)"));return n?n[1]:''}
+function statusSalvo(id){return localStorage.getItem('status_'+id)||''}
+function mudarStatus(id,st){localStorage.setItem('status_'+id,st);filtrar()}
+async function carregar(){let r=await fetch('/delivery/api/pedidos');let j=await r.json();todos=(Array.isArray(j)?j:[]).map(p=>{let raw=typeof p.dados==='string'?p.dados:JSON.stringify(p.dados||p);let cliente=get(raw,'cliente')||get(raw,'nome')||'Sem nome';let endereco=get(raw,'endereco');let itens=get(raw,'itens')||get(raw,'pedido');let total=get(raw,'total')||get(raw,'valor');let st=statusSalvo(p.id)||p.status||'RECEBIDO';return{id:p.id,status:st,cliente,endereco,itens,total}});filtrar()}
+function filtrar(){let b=document.getElementById('busca').value.toLowerCase();let l=todos.filter(p=>p.cliente.toLowerCase().includes(b));document.getElementById('qtd').innerText=l.length+' pedidos';document.getElementById('lista').innerHTML=l.slice().reverse().map(p=>`<div class="card"><b>#${p.id} - ${p.cliente}</b> <span class="badge">${p.status}</span><div>📍 ${p.endereco}</div><div class="itens">${p.itens}</div><div><b>Total: R$ ${p.total||'--'}</b></div><div><button class="b2" onclick="mudarStatus(${p.id},'PREPARANDO')">👨‍🍳 Preparando</button><button class="b3" onclick="mudarStatus(${p.id},'PRONTO')">✅ Pronto</button><button onclick="mudarStatus(${p.id},'ENTREGUE')">🛵 Entregue</button></div></div>`).join('')||'Nenhum pedido'}
+carregar();setInterval(carregar,10000)
+</script></body></html>
