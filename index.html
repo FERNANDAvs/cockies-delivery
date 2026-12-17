@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cookies</title>
+<style>
+body{font-family:Arial; padding:15px; max-width:600px; margin:auto; background:#fff8f0;}
+h1{text-align:center; color:#6b3410;}
+.sabor{background:white; padding:12px; margin:8px 0; border-radius:8px; display:flex; justify-content:space-between; align-items:center;}
+input, button{width:100%; padding:12px; margin:5px 0; box-sizing:border-box;}
+button{background:#8b4513; color:white; border:none; border-radius:6px; font-size:16px;}
+.pedido{border:1px solid #ddd; padding:10px; margin:10px 0; border-radius:6px; background:white;}
+.botaoStatus{width:auto; padding:6px; margin:3px; font-size:13px;}
+</style>
+</head>
+<body>
+
+<h1>🍪 Cookies</h1>
+<p style="text-align:center;">Cada cookie: R$ 16,00</p>
+
+<h3>Escolha seu sabor:</h3>
+
+<div class="sabor">🍫 Chocolate <button onclick="adicionar('Chocolate')">Pedir</button></div>
+<div class="sabor">🥜 Amendoim <button onclick="adicionar('Amendoim')">Pedir</button></div>
+<div class="sabor">🍓 Morango <button onclick="adicionar('Morango')">Pedir</button></div>
+<div class="sabor">🧈 Baunilha <button onclick="adicionar('Baunilha')">Pedir</button></div>
+<div class="sabor">🫐 Blueberry <button onclick="adicionar('Blueberry')">Pedir</button></div>
+<div class="sabor">🍌 Banana <button onclick="adicionar('Banana')">Pedir</button></div>
+<div class="sabor">🥥 Coco <button onclick="adicionar('Coco')">Pedir</button></div>
+<div class="sabor">🍪 Oreo <button onclick="adicionar('Oreo')">Pedir</button></div>
+
+<h3>📝 Dados</h3>
+<input id="cliente" placeholder="Seu nome">
+<input id="endereco" placeholder="Seu endereço">
+<input id="pagamento" placeholder="Pix / Dinheiro">
+
+<h3>🛒 Seu pedido</h3>
+<div id="carrinho"></div>
+<p>Total: R$ <span id="total">0.00</span></p>
+<button onclick="finalizar()">Finalizar Pedido</button>
+
+<h3>📋 Pedidos Recebidos</h3>
+<button onclick="carregarPedidos()">Atualizar Pedidos</button>
+<div id="lista"></div>
+
+<script>
+let carrinho = [];
+const preco = 16.00;
+
+function adicionar(sabor){
+  carrinho.push(sabor);
+  atualizarCarrinho();
+}
+
+function atualizarCarrinho(){
+  document.getElementById("carrinho").innerText = carrinho.join(", ");
+  document.getElementById("total").innerText = (carrinho.length * preco).toFixed(2);
+}
+
+async function finalizar(){
+  const cliente = document.getElementById('cliente').value;
+  const endereco = document.getElementById('endereco').value;
+  const pagamento = document.getElementById('pagamento').value;
+  const itens = carrinho.join(", ");
+  const total = (carrinho.length * preco).toFixed(2);
+
+  const dados = new URLSearchParams();
+  dados.append("cliente", cliente);
+  dados.append("item", itens);
+  dados.append("preco", total);
+  dados.append("endereco", endereco);
+  dados.append("pagamento", pagamento);
+
+  await fetch("/api/pedido", {method:"POST", body:dados});
+
+  carrinho = [];
+  atualizarCarrinho();
+  carregarPedidos();
+}
+
+async function mudarStatus(id, status){
+  const dados = new URLSearchParams();
+  dados.append("acao", "mudar");
+  dados.append("id", id);
+  dados.append("status", status);
+
+  await fetch("/api/pedido", {method:"POST", body:dados});
+  carregarPedidos();
+}
+
+async function carregarPedidos(){
+  const res = await fetch("/api/pedido");
+  const pedidos = await res.json();
+  let html = "";
+
+  pedidos.forEach(p => {
+    html += `
+      <div class="pedido">
+        <strong>Pedido #${p.id}</strong><br>
+        👤 ${p.cliente}<br>
+        🍪 ${p.item}<br>
+        💰 R$ ${p.preco}<br>
+        📍 ${p.endereco}<br>
+        💳 ${p.pagamento}<br>
+        📌 ${p.status}<br>
+        <button class="botaoStatus" onclick="mudarStatus(${p.id},'PREPARANDO')">Preparando</button>
+        <button class="botaoStatus" onclick="mudarStatus(${p.id},'PRONTO')">Pronto</button>
+        <button class="botaoStatus" onclick="mudarStatus(${p.id},'SAIU_ENTREGA')">Saiu entrega</button>
+        <button class="botaoStatus" onclick="mudarStatus(${p.id},'ENTREGUE')">Entregue</button>
+      </div>
+    `;
+  });
+
+  document.getElementById("lista").innerHTML = html;
+}
+
+carregarPedidos();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entregador</title>
+<style>
+body{font-family:Arial; padding:15px; max-width:600px; margin:auto; background:#e8f5e9;}
+h1{text-align:center; color:#2e7d32;}
+.pedido{border:1px solid #ccc; padding:12px; margin:10px 0; border-radius:8px; background:white;}
+button{padding:10px; margin:5px 0; width:100%; border:none; border-radius:6px; background:#2e7d32; color:white; font-size:16px;}
+</style>
+</head>
+<body>
+
+<h1>🛵 Pedidos para Entrega</h1>
+<button onclick="carregar()">Atualizar</button>
+<div id="lista"></div>
+
+<script>
+async function carregar(){
+  const res = await fetch("/api/pedido");
+  const pedidos = await res.json();
+  let html = "";
+
+  pedidos.forEach(p => {
+    if(p.status === "PRONTO" || p.status === "SAIU_ENTREGA"){
+      html += `
+        <div class="pedido">
+          <strong>Pedido #${p.id}</strong><br>
+          👤 ${p.cliente}<br>
+          🍪 ${p.item}<br>
+          📍 ${p.endereco}<br>
+          💳 ${p.pagamento}<br>
+          📌 ${p.status}<br>
+          <button onclick="saiu(${p.id})">Saiu para entrega</button>
+          <button onclick="entregue(${p.id})">Entregue ✅</button>
+        </div>
+      `;
+    }
+  });
+
+  document.getElementById("lista").innerHTML = html;
+}
+
+async function saiu(id){
+  await mudar(id, "SAIU_ENTREGA");
+}
+
+async function entregue(id){
+  await mudar(id, "ENTREGUE");
+}
+
+async function mudar(id, status){
+  const dados = new URLSearchParams();
+  dados.append("acao", "mudar");
+  dados.append("id", id);
+  dados.append("status", status);
+  await fetch("/api/pedido", {method:"POST", body:dados});
+  carregar();
+}
+
+carregar();
+</script>
+
+</body>
+</html>
